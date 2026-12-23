@@ -1,0 +1,29 @@
+[workspace]
+members = ["python"]
+resolver = "2"
+
+[package]
+name = "yalqun"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "YalqunDB embedded conditional storage for externally supplied quantum states"
+include = ["src/**/*.rs", "examples/*.rs", "examples/*.yql", "tests/*.rs", "tests/fixtures/phase*.json", "README.md", "FORMAT.md", "RECOVERY.md", "Cargo.lock"]
+
+[dependencies]
+rand = "0.8"
+nalgebra = { version="0.33", default-features=false, features=["std","serde-serialize"] }
+lru="0.12"
+num-complex = {version="0.4",features=["serde"]}
+serde = {version="1", features=["derive"]}
+serde_json = {version="1", features=["float_roundtrip"]}
+crc32fast = "1"
+fs2 = "0.4"
+tempfile = "=3.15.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_Foundation", "Win32_System_IO", "Win32_System_Ioctl"] }
+
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "0.38", features = ["fs"] }

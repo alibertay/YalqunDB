@@ -1,0 +1,14 @@
+[package]
+name="yalqun-python"
+version="0.1.0"
+edition="2021"
+publish=false
+
+[lib]
+name="_yalqun"
+crate-type=["cdylib"]
+
+[dependencies]
+coredb={package="yalqun",path=".."}
+pyo3={version="0.23.5",features=["extension-module"]}
+numpy="0.23"

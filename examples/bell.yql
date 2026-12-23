@@ -1,0 +1,17 @@
+table R {
+    stored state: statevector<2>
+    stored conditional value: i64 {
+        when q[0] == 0 => 10
+        when q[0] == 1 => 20
+    }
+    virtual conditional other: i64 explicit {
+        when |00> => 10
+        when |01> => 10
+        when |10> => 20
+        when |11> => 20
+    }
+}
+query add(v:statevector<2>) => R.insert(state:v)
+query replace(id:rid,v:statevector<2>) => R(id).update(state:v)
+query read() => R when true select @rid,value,other
+query remove(id:rid) => R(id).delete()

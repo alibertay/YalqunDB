@@ -1,0 +1,17 @@
+condition dominant(p: probability, min: probability) => p >= min
+
+table Experiment {
+    stored state: statevector<2>
+    stored threshold: probability
+    stored p00: probability = fn(new) => probability(new.state, |00>)
+    virtual selected: bool = fn(new) => dominant(new.p00, new.threshold)
+}
+
+query save(state: statevector<2>, threshold: probability) -> rid {
+    return Experiment.insert(state: state, threshold: threshold)
+}
+query change_threshold(id: rid, value: probability) {
+    Experiment(id).update(threshold: value)
+}
+query selected_runs() => Experiment when selected select @rid, p00
+query by_probability(min: probability) => Experiment when p00 >= min select @rid

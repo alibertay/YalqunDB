@@ -1,0 +1,55 @@
+name: Local engine checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      scale:
+        type: boolean
+        description: Run large local workloads on Linux
+        default: false
+permissions:
+  contents: read
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: rustup toolchain install 1.85.0 --profile minimal --component rustfmt --component clippy
+      - run: rustup override set 1.85.0
+      - run: python -m pip install maturin==1.16.0
+      - run: python scripts/check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-${{ matrix.os }}
+          path: |
+            benchmarks/raw/pytest.xml
+            benchmarks/raw/wheel-env.txt
+  scale:
+    if: github.event_name == 'workflow_dispatch' && inputs.scale
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: rustup toolchain install 1.85.0 --profile minimal
+      - run: rustup override set 1.85.0
+      - run: python -m pip install -r python/ci-requirements.txt maturin==1.16.0
+      - run: python benchmarks/scale.py
+      - run: python benchmarks/readers.py
+      - run: python benchmarks/large_math.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scale
+          path: benchmarks/raw/
