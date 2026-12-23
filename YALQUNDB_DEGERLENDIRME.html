@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YalqunDB · Phase 2 değerlendirmesi ve öneriler</title>
+<style>
+:root{--ink:#132e3b;--text:#223e4a;--sea:#006e67;--line:#d8e3e6;--muted:#536b76;--bg:#f1f6f6}
+*{box-sizing:border-box} body{margin:0;color:var(--text);font:17px/1.68 "Segoe UI",Arial,sans-serif;background:#fff}
+a{color:var(--sea);text-underline-offset:.2em}a:hover{color:#984719}strong,h1,h2,h3{color:var(--ink)}
+header{background:#102e3e;color:#f3fcfa}header>div,.wrap{width:min(1190px,93%);margin:auto}
+header>div{padding:46px 0 44px}header .line{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #45616e;padding-bottom:16px;gap:12px;flex-wrap:wrap;color:#98ded1;letter-spacing:.11em;font-size:13px;font-weight:600}
+header h1{color:#fff;font-size:clamp(40px,6vw,78px);line-height:1.05;letter-spacing:-.045em;margin:31px 0 14px}
+header p{font-size:clamp(17px,2vw,24px);line-height:1.4;margin:0 0 22px;color:#e4f1ef}
+header em{font:italic 17px Georgia,serif;color:#b6d6d7}
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:5%;align-items:start;padding-bottom:80px}
+nav{position:sticky;top:1rem;padding:28px 0 10px;max-height:calc(100vh - 2rem);overflow:auto}
+nav p{font-size:12px;letter-spacing:.15em;font-weight:700;color:var(--muted);margin:0 0 14px}
+nav a{display:block;padding:8px 0;text-decoration:none;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px}
+nav a b{color:var(--sea);font:13px Consolas,monospace;margin-right:13px}nav a:hover{background:var(--bg)}
+main{min-width:0}h2{scroll-margin-top:20px;line-height:1.2;font-size:clamp(26px,3vw,36px);letter-spacing:-.028em;padding-top:30px;border-top:2px solid var(--ink);margin:60px 0 22px}
+h2:first-child{border-top:0;margin-top:10px}h2 span{color:var(--sea);font:600 .56em Consolas,monospace;margin-right:14px;vertical-align:.15em}
+h3{font-size:22px;line-height:1.35;margin:32px 0 10px}li{padding:4px 0 4px 5px}li::marker{color:var(--sea);font-weight:700}
+.table{overflow-x:auto;margin:24px 0;border:1px solid var(--line);border-radius:6px}
+table{border-spacing:0;width:100%;font-size:15px;line-height:1.52;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px 14px;vertical-align:top}td{border-top:1px solid var(--line)}th{color:#fff;background:#1b4152;font-weight:600}
+tr:nth-child(even){background:#f4f8f8}td:first-child{font-weight:600;color:var(--ink)}td[style*="right"]{white-space:nowrap}
+code{font: .9em Consolas,monospace;color:#075c5a;background:#e9f4f2;border-radius:3px;padding:1px 4px;overflow-wrap:anywhere}
+pre{padding:20px;overflow:auto;background:#102e3e;border-radius:6px;line-height:1.48}
+pre code{color:#e2f3f2;background:none;padding:0;font-size:14px}
+aside{padding:23px 26px;border-radius:6px;background:var(--bg);margin:26px 0}
+aside h3{margin:0}figure{margin:15px 0;padding:14px 0;border-top:1px solid var(--line)}
+figcaption{font-weight:600;margin:0 0 8px}figcaption strong{float:right;color:var(--sea)}
+.row{display:grid;grid-template-columns:126px 1fr 100px;align-items:center;gap:12px;font-size:15px}
+.row div{background:#dfe9ea;border-radius:2px}.row i{display:block;background:#738d9d;height:12px;border-radius:2px}
+.row:last-child i{background:#00776d}.row b{text-align:right;font-variant-numeric:tabular-nums}
+small{display:block;line-height:1.5;color:var(--muted)}footer{border-top:1px solid var(--line);display:flex;justify-content:space-between;padding-top:18px;font-size:14px}
+@media(max-width:900px){.wrap{display:block}nav{position:static;max-height:none;display:grid;grid-template-columns:repeat(2,1fr);gap:0 16px}nav p{grid-column:1/-1}th,td{padding:10px}table{min-width:560px}}
+@media(max-width:540px){body{font-size:16px}header>div{padding:26px 0}nav a{font-size:13px}nav a b{margin-right:5px}.row{font-size:12px;grid-template-columns:96px 1fr 72px;gap:6px}aside{padding:14px}.wrap,header>div{width:92%}}
+@media print{@page{margin:16mm 14mm}body{font:10.5pt/1.46 "Segoe UI",sans-serif}nav,footer{display:none}.wrap,header>div{display:block;width:100%;padding:0}header{background:white}header h1,header p,header em,header .line{color:var(--ink)}header h1{font-size:36pt}header p{font-size:14pt}h2{font-size:18pt;margin-top:22pt;padding-top:12pt}h3{font-size:13pt}h2,h3{break-after:avoid}tr,figure,pre{break-inside:avoid}table{min-width:0;font-size:9pt}thead{display:table-header-group}.table{overflow:visible}th,td{padding:5pt}th,pre{color:#142f3d;background:#edf3f5}pre code{color:#142f3d;font-size:8.5pt}pre{white-space:pre-wrap;overflow-wrap:anywhere}aside{break-inside:avoid;print-color-adjust:exact}a{color:inherit;text-decoration:none}}
+</style></head>
+<body id="ust"><header><div><div class="line"><span>YALQUNDB  /  PHASE 2</span><span>22 ARALIK 2026</span></div>
+<h1>YalqunDB</h1><p>Uygulanan özellikler, deney sonuçları ve sonraki aşama için öneriler</p><em>Yalqun Rozi’ye ve Uygur dilini yaşatanlara ithafen.</em></div></header>
+<div class="wrap"><nav aria-label="İçindekiler"><p>İÇİNDEKİLER</p><a href="#bolum-1"><b>01</b>Bugünkü durum</a><a href="#bolum-2"><b>02</b>Başlangıç ve değişim</a><a href="#bolum-3"><b>03</b>Bir sorgunun yolu</a><a href="#bolum-4"><b>04</b>Koşullar ve kuantum</a><a href="#bolum-5"><b>05</b>29 işin karşılığı</a><a href="#bolum-6"><b>06</b>Performans</a><a href="#bolum-7"><b>07</b>Kalıcılık ve bakım</a><a href="#bolum-8"><b>08</b>Doğrulama</a><a href="#bolum-9"><b>09</b>Sonraki aşama</a><a href="#bolum-10"><b>10</b>Çalışan örnekler</a><a href="#bolum-11"><b>11</b>Kaynaklar</a></nav><main><h2 id="bolum-1"><span>01</span>Bugün elimizde ne var?</h2>
+<p>YalqunDB, bir veriyi ve o veriden hangi koşullarda hangi değerlerin üretileceğini birlikte saklayan, Rust ile yazılmış gömülü bir veritabanı. Kullanıcı hazır bir kuantum durumu, deneyden gelen sayımlar veya klasik alanlar ekleyebiliyor. Şemada hesapları tanımlıyor, sonra aynı kayıtları farklı sorularla inceleyebiliyor. Motor kuantum devresi çalıştırmıyor.</p>
+<p><strong>En önemli kazanım, bir kez saklanmış durumun daha sonra sorulacak sorulara da hizmet edebilmesi.</strong> Örneğin bugün yalnızca 00 sonucunun olasılığını saklamak isteyebilirsin. Yarın 10 sonucunu merak ettiğinde yeni bir sorgu kaydedebilirsin. İlk sorgu gereken genlik bloğunu okur. Aynı olasılığa farklı eşiklerle bakan sonraki sorgular, durum değişmedikçe ve değer önbellekte kaldıkça bloğu yeniden okumaz.</p>
+<p><strong>Bugünkü kullanım önerim</strong> yerel araştırma, tekrarlanabilir deney analizi ve yeni şema fikirlerini denemek. Tek tablolu motor, Rust ve Python üzerinden çalışıyor. Kaynak verinin ayrı kopyasını tutarak gerçek bir ekipte sınırlı pilot başlatmak makul. Tek kopyası motorda duran kritik veriler veya yoğun eşzamanlı yazma isteyen bir hizmet için daha fazla dayanıklılık kanıtı gerekiyor.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Doğrulanan sonuç</th>
+<th>Ne anlama geliyor?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>58 Rust ve 20 Python testi geçti</td>
+<td>İki dilin aynı dosyayı, koşulları, durumları ve bazı hata türlerini nasıl ele aldığı denetlendi.</td>
+</tr>
+<tr>
+<td>256 kayıtta 466,4 µs → 63,7 µs</td>
+<td>Aynı p10 yükünde önbellek ısındığında medyan sorgu süresi yaklaşık %86 düştü.</td>
+</tr>
+<tr>
+<td>64 MiB deneyinde 64 blok → 0 ek blok</td>
+<td>İlk nokta sorgusu kayıt başına bir blok okudu. Sonraki 500 sorgu ek durum bloğu istemedi.</td>
+</tr>
+<tr>
+<td>76.635.924 → 67.183.762 bayt</td>
+<td>Belirli bir güncelleme ve geri alma dizisinden sonra oluşturulan yeni kopya yaklaşık %12,3 daha küçüktü.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="IMPLEMENTATION_PROGRESS.md">İlerleme günlüğü</a> 29 iş başlığının tamamında sınanan kapsamı kaydediyor. Bazı başlıklarda ilk hedefin yalnızca belirli türleri veya kullanım biçimleri destekleniyor. Bu ayrımları aşağıda tek tek belirttim.</p>
+<h2 id="bolum-2"><span>02</span>İlk sürümden bugüne</h2>
+<p>İlk prototipte özel dosya biçimi, kayıt kimliği (RID), işlem günlüğü (WAL), sürümlü sorgular, saklanan ve sanal alanlar, Z bazında nokta olasılığı ve sıralı olasılık indeksi vardı. Bu temeli koruyarak sorgu derleyicisini, hesaplamayı, depolamayı ve iki SDK’yı genişlettim.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>İki eşit dağılımlı kayıtla yapılan deney</th>
+<th style="text-align:right">İlk arşiv</th>
+<th style="text-align:right">Ara sürüm</th>
+<th style="text-align:right">Güncel sürüm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Saklanan p00 ile sorgu, blok sayısı</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Sonradan eklenen p10, ilk çağrı</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td>Aynı p10, ikinci çağrı</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Hesaplanmış kalıcı p10 alanı ekleme</td>
+<td style="text-align:right">SchemaChange</td>
+<td style="text-align:right">0,25</td>
+<td style="text-align:right">0,25</td>
+</tr>
+<tr>
+<td>Yeni zorunlu skaler alan ekleme</td>
+<td style="text-align:right">SchemaChange</td>
+<td style="text-align:right">SchemaChange</td>
+<td style="text-align:right">Varsayılan veya RID başına değer</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bu ayrım önemli. Tekrarlanan p10 okuması ara sürümde çözülmüştü. Sonraki çalışmalarda ortak ifade kullanımı, koşul çıkarımı, şema geçişleri ve kalıcılık kapsamı genişledi. Son turda özellikle zincirleme çıkarım, Python yönetim işlevleri, tahsis ve disk sayaçları, paralel okuyucular ve küçültülmüş kopyalar üzerinde çalıştım.</p>
+<p>Depoda rapor hazırlanırken Git commit geçmişi bulunmuyordu. Başlangıç karşılaştırması için önceki raporlara, arşiv paketine ve saklanan ölçümlere dayanıyorum. <a href="docs/phase2-first-report.md">İlk uygulama raporu</a> ve <a href="FINAL_REPORT.md">son teknik rapor</a> aşamaları ayrıca belgeliyor.</p>
+<h2 id="bolum-3"><span>03</span>Bir sorgu nasıl çalışıyor?</h2>
+<p>Bir deney kaydında <code>state</code> vektörü ve <code>threshold</code> eşiği olsun. <a href="examples/experiment.yql">Çalışan deney şeması</a> <code>p00</code> değerini kalıcı olarak hesaplıyor. <code>selected</code> alanı okuma sırasında p00 ile geçerli eşiği karşılaştırıyor. Eşiği değiştirmek vektörün genliklerini değiştirmediğinden olasılık hesabı geçerliliğini koruyor.</p>
+<ol>
+<li><strong>Kaydetme.</strong> YQL ayrıştırıcısı tabloyu, alanları, işlevleri, indeksleri ve kayıtlı sorguları okur. Derleyici tipleri ve döngüsel bağımlılıkları denetler.</li>
+<li><strong>Planlama.</strong> Derleyici ortak ifadeleri aynı grafikte birleştirir. Hangi alanların okunacağını, hangilerinin değişebileceğini ve uygun indeksleri belirler.</li>
+<li><strong>Görünüm seçimi.</strong> Motor işlem bağlamını, satırın görünürlüğünü ve o bağlama ait farkları uygular. Bir alan değişmişse ona bağlı hesaplar bu görünümde yeniden değerlendirilir.</li>
+<li><strong>Hesaplama.</strong> Önceki koşullar sonucu kesinleştirdiyse ilgili hesap atlanabilir. Gerekli bir değer, satır içindeki ortak bir ifadeden veya geçerli önbellek girişinden gelebilir. Gerekirse durum bloğu okunur ve sağlama toplamı doğrulanır.</li>
+<li><strong>Sonuç veya yazma.</strong> Okumada seçilen alanlar döner. Yoğun durum değişiyorsa yeni bloklar diske yazılır ve eşitlenir. İşlem günlüğü, ilgili değişiklikleri tek bir işlem olarak yayımlar. İndeksler ve satırlar aynı işlem sonucunu yansıtır.</li>
+</ol>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Karar</th>
+<th>Bugün nasıl çalışıyor?</th>
+<th>Ne zaman tercih ederim?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stored</code></td>
+<td>Sonuç yazma sırasında üretilir ve saklanır.</td>
+<td>Sık okunan, kararlı ve indekslenecek değerlerde.</td>
+</tr>
+<tr>
+<td><code>virtual</code></td>
+<td>Sonuç gerektiğinde üretilir. İçindeki saf hesaplar paylaşılabilir.</td>
+<td>Ucuz, seyrek kullanılan veya değişken görünüme bağlı ifadelerde.</td>
+</tr>
+<tr>
+<td><code>adaptive</code></td>
+<td>Kullanım sıklığı, anahtar boyutu ve kapasiteye göre sonuç bellekte tutulabilir.</td>
+<td>Tekrarlanan pahalı hesapta ölçüm avantaj gösterirse.</td>
+</tr>
+<tr>
+<td><code>conditional</code></td>
+<td>Etiketin eşleştiği dal seçilir. Kalıcı ve sanal biçimleri vardır.</td>
+<td>Aynı kaydın farklı koşullarda farklı sonuç vermesi gerektiğinde.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>conditional</code> bir seçim kuralıdır. Kalıcı veya sanal olması, dal sonuçlarının ne zaman üretildiğini belirler. Bu iki kararı ayrı vermek gerekir.</p>
+<h2 id="bolum-4"><span>04</span>Koşullu veri ve kuantum matematiği</h2>
+<h3>Aynı durumun alanları birlikte kalıyor</h3>
+<p><a href="examples/bell.yql">Örnek Bell şeması</a> bir alanı sağdaki <code>q[0]</code> bitinden, ikinci alanı dört açık etiketten üretir. Bell vektöründe yalnızca 00 ve 11 sonuçlarının ağırlığı vardır.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Etiket</th>
+<th style="text-align:right">Olasılık</th>
+<th style="text-align:right"><code>value</code></th>
+<th style="text-align:right"><code>other</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00</td>
+<td style="text-align:right">%50</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">10</td>
+</tr>
+<tr>
+<td>01</td>
+<td style="text-align:right">%0</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">10</td>
+</tr>
+<tr>
+<td>10</td>
+<td style="text-align:right">%0</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">20</td>
+</tr>
+<tr>
+<td>11</td>
+<td style="text-align:right">%50</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">20</td>
+</tr>
+</tbody>
+</table></div>
+<p>Açıkça 01 görünümünü seçmek mümkündür. Bell dağılımından örnek alırken 01 çekilmez. Tek çekilişte tüm alanlar aynı etiketi kullandığından 10 ile 20 karışık bir çift olarak ortaya çıkmaz. <code>value</code> için klasik beklenen değer 0,5 × 10 + 0,5 × 20 = <strong>15</strong> olur. Aynı değeri veren dalların olasılıkları toplanır.</p>
+<p>Görünürlük bazı etiketleri dışlıyorsa ham ağırlıkların toplamı 1’den küçük olabilir. Motor beklenen değeri ve örneklemeyi görünür kütleye göre normalize eder. Görünür kütle sıfırsa <code>Probability</code> hatası döner. Klasik bir alanın ağırlıklı ortalamasıyla bir kuantum gözlenebilirinin beklentisi farklı işlemlerdir.</p>
+<h3>Faz bilgisini saklamak neden önemli?</h3>
+<p>İki vektörün bütün Z olasılıkları aynı olsa bile X bazında sonuçlar ayrılabilir. <a href="tests/quantum.rs">Faz testindeki</a> iki vektör bunu doğrudan gösteriyor.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Vektör</th>
+<th>Z bazında 00, 01, 10, 11</th>
+<th style="text-align:right">q[1] için X artı</th>
+<th style="text-align:right">q[1] için X eksi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A = [0,5 • 0,5 • 0,5 • 0,5]</td>
+<td>Her biri %25</td>
+<td style="text-align:right">%100</td>
+<td style="text-align:right">%0</td>
+</tr>
+<tr>
+<td>B = [0,5 • 0,5 • −0,5 • −0,5]</td>
+<td>Her biri %25</td>
+<td style="text-align:right">%0</td>
+<td style="text-align:right">%100</td>
+</tr>
+</tbody>
+</table></div>
+<p>Yalnız Z ölçüm sayımlarını kaydedersek bu iki durumu ayırt edecek faz bilgisi kaybolur. Sonradan faza duyarlı bir soru sorulacaksa orijinal karmaşık genlikleri veya ilgili işlemi destekleyen bir gösterimi korumak gerekir. Motor sayımlardan faz üretmez.</p>
+<h3>İnceleme, örnekleme ve ölçüm</h3>
+<ul>
+<li><strong>İnceleme</strong> saklanan veriden olasılık veya başka bir matematiksel sonuç üretir. Durum değişmez.</li>
+<li><strong>Örnekleme</strong> dağılımdan bir veya daha çok sonuç seçer. Testler için tohum verilebilir. Durum değişmez. Çekiliş önbelleğe alınmaz.</li>
+<li><strong>Ölçüm</strong> desteklenen yoğun durumu seçilen sonuç üzerine izdüşürür, normalize eder ve günceller. Sonuç ve yeni durum aynı işlemle kalıcılaşır. Kurtarmada sonuç tekrar çekilmez.</li>
+</ul>
+<h2 id="bolum-5"><span>05</span>Yol haritasındaki 29 işin karşılığı</h2>
+<p>İlk plandaki YQ2 numaralarını korudum. Son sütun, özelliği kullanırken dikkate alınması gereken sınırı veya sonucu gösteriyor.</p>
+<h3>Bağlam, koşullu depolama ve hesap paylaşımı</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>İş</th>
+<th>Uygulanan davranış</th>
+<th>Sınır veya kanıt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>001</td>
+<td>İşlem içinde açık ya da kayıtlı durumdan örneklenmiş bağlam. Sağdaki en düşük bit <code>q[0]</code>.</td>
+<td>İç içe ifadeler ve oturum yalıtımı <a href="tests/transactions.rs">sınandı</a>.</td>
+</tr>
+<tr>
+<td>002</td>
+<td>Sıralı kurallar, açık etiketler, kalıcı dal sonuçları ve sanal koşullu alanlar.</td>
+<td>Skaler sonuçlar ve maske koşulları. İlk eşleşen dal seçilir.</td>
+</tr>
+<tr>
+<td>003</td>
+<td>Tablo, satır ve alan görünürlüğü ile var olma olasılığı.</td>
+<td>Görünürlük bir yetkilendirme sistemi sağlamaz.</td>
+</tr>
+<tr>
+<td>004</td>
+<td>Tek temel satır üzerinde bağlamsal ekleme, güncelleme, silme ve global yazmalar.</td>
+<td>Varsayılan <code>strict</code>. Ayrıca <code>first</code>, <code>last</code>, <code>priority</code> ve sayısal <code>merge_max</code> var. Genel kullanıcı birleştirme işlevi yok.</td>
+</tr>
+<tr>
+<td>005</td>
+<td>Değişmez durum kimliğiyle sorgular arasında olasılık ve saf matematik sonuçlarının paylaşımı.</td>
+<td>LRU veya FIFO. Geri alma, eşik değişimi ve tek durum yenilemesi <a href="tests/cache.rs">denetlendi</a>. Bağımsız okuyucuların önbelleği ayrı.</td>
+</tr>
+<tr>
+<td>006</td>
+<td>Uyarlanabilir alanlar için kullanım sıklığı, boyut ve kapasiteye bağlı kabul.</td>
+<td>Tam maliyet tahmin modeli yok. Kalıcı ve sanal alanların politikası korunur.</td>
+</tr>
+<tr>
+<td>007</td>
+<td>Aynı tipli alt ifadeler alan, filtre, dal ve seçilen sütunlarda paylaşılır.</td>
+<td>Kısa devre ve seçilmeyen dal davranışı <a href="tests/graph.rs">doğrulandı</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Matematik, ölçüm ve geçmiş</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>İş</th>
+<th>Uygulanan davranış</th>
+<th>Sınır veya kanıt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>008</td>
+<td>Z, X, Y, doğrulanmış özel baz ve birden fazla eksende marjinal olasılık.</td>
+<td>Özel baz iki ortonormal tek-qubit vektöründen oluşur. Eksen sırası önemlidir.</td>
+</tr>
+<tr>
+<td>009</td>
+<td>Genlik, olasılık, marjinal, beklenti, varyans, fidelity, entropi, saflık, korelasyon, iç çarpım, norm ve kısmi iz.</td>
+<td><a href="QUANTUM_TYPES.md">Matematik tanımları</a> gösterime göre değişir. Rust, Python ve YQL aynı işlevlerin tamamını doğrudan sunmaz.</td>
+</tr>
+<tr>
+<td>010</td>
+<td>Birim operatör, Pauli X/Y/Z çarpımları, ağırlıklı toplamlar ve Hermit matrisler.</td>
+<td>Yapılandırılmış çarpımlar için tam operatör matrisi kurmak gerekmez.</td>
+</tr>
+<tr>
+<td>011</td>
+<td>Belirli görünümde değer, ortak örnek, beklenen değer ve eşit sonuçları toplayan dağılım.</td>
+<td><code>distribution</code> skaler değerleri, eski <code>all_values</code> yöntemi i64 değerlerini işler.</td>
+</tr>
+<tr>
+<td>012</td>
+<td>Tekli, çoklu, koşullu ve ortak örnekleme. Kayıtlı <code>when sample</code> sorguları.</td>
+<td>Tohumlu testler ve aynı satırdaki alanların ortak etiketi <a href="tests/history.rs">denetlendi</a>.</td>
+</tr>
+<tr>
+<td>013</td>
+<td>Tam veya kısmi ölçüm, baz seçimi, normalizasyon ve işlem günlüğüyle kurtarma.</td>
+<td>Yoğun durumlarda özel yazma erişimi. <a href="tests/crash.rs">Kesinti testi</a> eksik ve tam çerçeveyi ayırıyor.</td>
+</tr>
+<tr>
+<td>014</td>
+<td>Önceki sürümleri tutma, ebeveyn kimliği, eski sürümden dal açma ve değişmeyen blokları paylaşma.</td>
+<td><code>retain</code> sınırı düşerse fazla sürümler satırdan hemen kalkar. Ayrı dal ve açık okuyucu korunur.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Şema, planlama ve indeksler</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>İş</th>
+<th>Uygulanan davranış</th>
+<th>Sınır veya kanıt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>015</td>
+<td>Eklemeli şema genişletme, skaler varsayılan ve her canlı RID için değerle doldurma. Geçiş ilerlemesi kalıcı.</td>
+<td><code>lazy</code>, <code>immediate</code>, <code>background</code>, <code>manual</code> ile <code>preserve</code>, <code>recompute</code>, <code>on_write</code> desteklenir. Genel alan silme ve tip değiştirme yok.</td>
+</tr>
+<tr>
+<td>016</td>
+<td>Bit maskesi, indirgenmiş sıralı ikili karar diyagramı (ROBDD) veya tipli ifade seçimi.</td>
+<td>Karar diyagramının düğüm bütçesi aşılırsa normal ifade değerlendirmesi sürer.</td>
+</tr>
+<tr>
+<td>017</td>
+<td>Birden çok <code>and</code> veya <code>or</code> teriminden eşik, dışlama ve tamamlayıcılık çıkarımı.</td>
+<td>Uyumlu alan, baz ve eksenlerde kanıt aranır. Hata payı yeterli değilse normal hesap yapılır. <a href="tests/chains.rs">Referans karşılaştırması</a>.</td>
+</tr>
+<tr>
+<td>018</td>
+<td>Sıralı olasılık indeksi, sıkıştırılmış RID aralıkları, ifade ve kısmi indeksler.</td>
+<td><code>auto</code>, <code>manual</code> ve <code>none</code>. Eşleşme ifade kökü veya ilk bağlaçla sınırlı. Temel indeksin geçersiz olduğu görünümde tarama yapılabilir.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Örneğin bir Z dağılımında 00 ve 01 sonuçlarının olasılıkları ayrı ayrı 0,39’dan büyükse diğer bütün sonuçlara 0,22’den az kütle kalır. 10 sonucunun olasılığının 0,25’i aşıp aşmadığını ayrıca okumaya gerek kalmaz. Aynı hesabı farklı bazlara taşımak güvenilir bir çıkarım sağlamaz.</p>
+<h3>Saklama, SDK’lar ve doğrulama</h3>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>İş</th>
+<th>Uygulanan davranış</th>
+<th>Sınır veya kanıt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>019</td>
+<td>Yoğun ve seyrek vektör, yoğunluk matrisi, stabilizer, MPS, tensör ağı, sayım ve dağılım.</td>
+<td>Her tür desteklediği işlemleri bildirir. İkili tensör ağında site ve bağ sayılarının toplamı en çok 22.</td>
+</tr>
+<tr>
+<td>020</td>
+<td>Ana vektör complex128. Ayrıca complex64 gözlem, MPS kesme bilgisi ve sonuç başına bildirilen Z hata tahminleri.</td>
+<td>Tahminler küresel hata garantisi vermez. Otomatik kayıplı dönüşüm yapılmaz.</td>
+</tr>
+<tr>
+<td>021</td>
+<td>Adreslenebilir bloklar, CRC, kısmi okumalar, akışta norm, Shannon entropisi ve Z marjinali.</td>
+<td>Uygun bir marjinal <a href="tests/diagnostics.rs">132 bayt blok bütçesiyle</a> 128 bloktan yalnız birini okudu. Bazı işlemler tam vektör ister.</td>
+</tr>
+<tr>
+<td>022</td>
+<td>Rust <code>yalqun</code> ile kayıt, sorgu, işlem, geçmiş, bakım ve profilleme.</td>
+<td><a href="RUST_SDK.md">Rust rehberi</a> ve derlenen örnekler.</td>
+</tr>
+<tr>
+<td>023</td>
+<td>Python <code>yalqun</code>, NumPy, Qiskit, Cirq ve PennyLane veri dönüştürücüleri.</td>
+<td>Yalnız hazır veri kullanılır. Sınırlı Python ifadeleri ortak derleyiciye gider. Motor Python geri çağrısı çalıştırmaz.</td>
+</tr>
+<tr>
+<td>024</td>
+<td>Aynı dizini Rust ve Python arasında açma, ölçüm, geçmiş, geri alma, şema doldurma ve işçi yönetimi.</td>
+<td><a href="tests/test_interop.py">Ortak dosya testi</a> küçültülmüş kopyayı da denetliyor. Her hata bileşimi denenmedi.</td>
+</tr>
+<tr>
+<td>025</td>
+<td><code>explain</code> ile plan, <code>profile</code> ile süre, hesap paylaşımı, koşul, indeks, blok, WAL ve tahsis sayaçları.</td>
+<td>Aygıt trafiği sistem genelindedir. Rust tahsis sayımı uygulamanın izleyici kullanmasını gerektirir.</td>
+</tr>
+<tr>
+<td>026</td>
+<td>Altı performans sürücüsü, NumPy, SQLite, tam tarama, önbelleksiz ve önceki sürüm karşılaştırmaları.</td>
+<td>Ölçümler tek Windows makinesine ve belirtilen yüklere ait.</td>
+</tr>
+<tr>
+<td>027</td>
+<td>Bozuk bloklar, eksik işlemler, yarım geçişler, geçersiz giriş, sürüm yalıtımı, referans ve eşzamanlılık testleri.</td>
+<td>Gerçek donanımda güç kesintisi henüz sınanmadı.</td>
+</tr>
+<tr>
+<td>028</td>
+<td>Mimari, YQL, matematik, depolama, işlem, iki SDK, ölçüm ve ilerleme rehberleri.</td>
+<td><a href="README.md">README</a> belgelerin giriş noktasıdır.</td>
+</tr>
+<tr>
+<td>029</td>
+<td>Biçim denetimi, katı Clippy, Rust ve Python testleri, wheel doğrulaması ve ölçümler.</td>
+<td>Ayrıntılar <a href="FINAL_REPORT.md">son raporda</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bolum-6"><span>06</span>Performans sonuçlarını nasıl okuyorum?</h2>
+<p>Aşağıdaki ölçümler Windows x64 üzerinde Rust 1.85 release, Python 3.13.1 ve NumPy 2.2.6 ile alınan son kayıtlı koşudan geliyor. Bu değerlendirmeyi hazırlarken ham sonuçları kontrol ettim. Süreler mikrosaniye cinsinden. p50 medyanı, p99 ise örneklerin yaklaşık %99’unun altında kaldığı süreyi gösteriyor.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>İş yükü</th>
+<th style="text-align:right">Örnek</th>
+<th style="text-align:right">p50</th>
+<th style="text-align:right">p95</th>
+<th style="text-align:right">p99</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>p10, önbellek kapalı</td>
+<td style="text-align:right">200</td>
+<td style="text-align:right">466,4</td>
+<td style="text-align:right">537,8</td>
+<td style="text-align:right">896,2</td>
+</tr>
+<tr>
+<td>p10, önbellek sıcak</td>
+<td style="text-align:right">200</td>
+<td style="text-align:right">63,7</td>
+<td style="text-align:right">67,7</td>
+<td style="text-align:right">74,5</td>
+</tr>
+<tr>
+<td>Aynı ifadeyi paylaşan başka sorgu</td>
+<td style="text-align:right">200</td>
+<td style="text-align:right">64,1</td>
+<td style="text-align:right">68,9</td>
+<td style="text-align:right">82,8</td>
+</tr>
+<tr>
+<td>Kısmi indeks, 512 kayıt</td>
+<td style="text-align:right">200</td>
+<td style="text-align:right">25,7</td>
+<td style="text-align:right">28,6</td>
+<td style="text-align:right">41,0</td>
+</tr>
+<tr>
+<td>Aynı koşul, tam tarama</td>
+<td style="text-align:right">200</td>
+<td style="text-align:right">135,8</td>
+<td style="text-align:right">150,4</td>
+<td style="text-align:right">198,6</td>
+</tr>
+<tr>
+<td>Üç okuma ve bir yazma, tek tanıtıcı</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">1.590,4</td>
+<td style="text-align:right">2.165,1</td>
+<td style="text-align:right">4.397,5</td>
+</tr>
+<tr>
+<td>Aynı grup, üç bağımsız okuyucu</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">646,2</td>
+<td style="text-align:right">856,8</td>
+<td style="text-align:right">1.622,4</td>
+</tr>
+</tbody>
+</table></div>
+<aside><h3>Medyan süredeki değişim</h3><figure><figcaption>256 kayıtta p10 sorgusu <strong>−%86</strong></figcaption><div class="row"><span>Önbellek kapalı</span><div><i style="width:100.000%"></i></div><b>466,4 µs</b></div><div class="row"><span>Önbellek sıcak</span><div><i style="width:13.658%"></i></div><b>63,7 µs</b></div></figure><figure><figcaption>512 kayıtta seçici filtre <strong>−%81</strong></figcaption><div class="row"><span>Tam tarama</span><div><i style="width:100.000%"></i></div><b>135,8 µs</b></div><div class="row"><span>Kısmi indeks</span><div><i style="width:18.925%"></i></div><b>25,7 µs</b></div></figure><figure><figcaption>Üç okuma ve bir yazma <strong>−%59</strong></figcaption><div class="row"><span>Tek tanıtıcı</span><div><i style="width:100.000%"></i></div><b>1.590,4 µs</b></div><div class="row"><span>Ayrı okuyucular</span><div><i style="width:40.631%"></i></div><b>646,2 µs</b></div></figure><small>Her çift kendi ölçeğinde çizildi. Yüzdeler ilk satıra göre süre azalmasını gösteriyor. Daha kısa süre daha iyi.</small></aside><h3>Hangi sonuç karar vermek için yeterince güçlü?</h3>
+<p><strong>Ortak ifadeleri korumaya değer.</strong> 256 kayıttaki p10 filtresinde önbelleksiz 200 çağrı 51.200 blok ve 3.481.600 segment baytı istedi. Isınmış sorgu ve aynı ifadeyi paylaşan diğer sorgu, ayrı ayrı 51.200 önbellek isabetiyle sıfır ek blok istedi. Sonuç kümeleri farklı olsa bile aynı ara değerin paylaşılabilmesi burada asıl kazanım.</p>
+<p><strong>Seçici sorgularda indeks iyi sonuç verdi.</strong> 512 kaydın 64’ü kısmi koşulu, 52’si tüm filtreyi geçti. Tam taramanın medyan süresi indeksli sorgunun yaklaşık 5,3 katıydı. Öte yandan 1.024 kayıtla her çağrıda motorun yeniden açıldığı deneyde tarama 5,58 ms, indeks 5,40 ms sürdü. Açılış maliyeti büyükse indeksten gelecek toplam kazanç sınırlı kalabilir.</p>
+<p><strong>Her alanı adaptive yapmak için gerekçe yok.</strong> Küçük olasılık ifadesinde <code>stored</code> 59,8 µs, <code>virtual</code> 151,3 µs, <code>adaptive</code> 207,5 µs medyan verdi. Bu iş yükünde ucuz hesabı sık sık yeniden kullanırken bile ek izleme maliyeti önemli. Alan politikasını seçerken yazma sıklığını ve kalıcı alanın güncelleme maliyetini de ölçmek gerekir.</p>
+<p><strong>Bağımsız okuyucuların avantajı belirli bir okuma sözleşmesine bağlı.</strong> Aynı sonuçları veren iki deneyde de 19.200 blok okundu. Okuyucular önceden açıldı ve yazıcı sonuçları etkilemeyen bir skaler alanı güncelledi. Medyan grup süresi yaklaşık %59 düştü. Her okumanın en son yazmayı görmesi gereken bir işte bu sayıyı doğrudan kullanmam.</p>
+<p><strong>NumPy ve SQLite hangi soruya cevap veriyor?</strong> Aynı sonuç biçimiyle bellekte NumPy hesabı 22,7 µs, önceden hesaplanmış SQLite sütununu okuma 85,9 µs medyan verdi. Yalnızca bir kez yapılacak ve zaten RAM’de bulunan basit bir hesapta NumPy iyi bir seçenek. YalqunDB’nin değerini ölçmek için veriyi saklama, farklı koşullarla yeniden sorgulama, sürüm tutma ve geri yüklemeyi birlikte değerlendirmek daha anlamlı.</p>
+<h3>Disk ve bellek sayaçlarını ayırmak</h3>
+<p>64 MiB deneyinde 64 adet 16 qubit vektör vardı. Vektör başına 256 bloktan birer tane okumak 262.400 segment baytı gerektirdi. Sorgunun Rust bölümünde 267 tahsis çağrısı ve 290.180 baytlık toplam tahsis isteği kaydedildi. Aynı zaman aralığında fiziksel aygıtın bildirdiği okuma farkı sıfırdı.</p>
+<ul>
+<li><code>state_reads</code> genlik bloğu isteklerini sayar. <code>bytes_read</code> segmentten alınan veriyi ve işaretçi baytlarını kapsar.</li>
+<li>Süreç sayaçları başka dosya işlemlerini de içerebilir. Aygıt sayaçları bütün süreçlerin trafiğini kapsar. İşletim sisteminin dosya önbelleği bu ölçümlerde temizlenmedi.</li>
+<li>Tahsis toplamı, zaman içinde tekrar kullanılan belleği birden çok kez sayabilir. Süreç tepe belleği ayrı bir ölçüdür.</li>
+<li>Sıcak ve soğuk ifadeleri motorun durumunu anlatır. Motoru yeniden açmak işletim sistemi önbelleğini boşaltmaz.</li>
+</ul>
+<p><a href="BENCHMARKS.md">Ölçüm kılavuzu</a> · <a href="bench/final_phase2.json">Python</a> · <a href="bench/final_large.json">Büyük vektörler</a> · <a href="bench/final_continuation.json">İndeksler</a> · <a href="bench/final_comparison.json">Sürüm karşılaştırması</a> · <a href="bench/final_snapshot.json">Dizin kopyası</a> · <a href="bench/final_rust.csv">Rust</a></p>
+<h2 id="bolum-7"><span>07</span>Kalıcılık, bakım ve riskler</h2>
+<p>YalqunDB dizininde <code>state.seg</code> yoğun vektör bloklarını, <code>delta.wal</code> ise katalog sürümlerini, kayıt farklarını, işlem gruplarını ve gözlem verilerini tutuyor. Aynı dizinin yazıcısı özel kilit alıyor. Yeni yoğun veri önce segmente yazılıyor. Günlükte yayımlanmamış bloklar geri alma veya kesinti sonrasında dosyada kalabiliyor.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>İhtiyaç</th>
+<th>Kullanılacak yöntem</th>
+<th>Önemli ayrıntı</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Birkaç sorguda aynı veri görünümünü korumak</td>
+<td><code>reader()</code></td>
+<td>Satır metadatası ve indeksler kopyalanır. Güncel veriyi görmek için yeni okuyucu açılır.</td>
+</tr>
+<tr>
+<td>Tam dizin yedeği almak</td>
+<td><code>snapshot(destination)</code></td>
+<td>Mevcut WAL ve erişilemeyen bloklar da kopyalanır.</td>
+</tr>
+<tr>
+<td>Erişilebilir verilerle daha küçük bir dizin oluşturmak</td>
+<td><code>compact_into(destination)</code></td>
+<td>Kaynak yerinde kalır. Yeni dizin için ek alan gerekir. Çok az değişiklik varsa boyut küçülmeyebilir.</td>
+</tr>
+<tr>
+<td>Önceki vektörleri saklamak</td>
+<td><code>retain(id, n)</code> ve <code>history</code></td>
+<td>Sınırı düşürmek fazla sürümleri ilgili kayıttan hemen kaldırır.</td>
+</tr>
+<tr>
+<td>Aynı geçmişten alternatif bir kayıt oluşturmak</td>
+<td><code>branch</code></td>
+<td>Değişmeyen bloklar paylaşılır. Etkin bağlamsal farkların olduğu kayıtlarda kısıtlar vardır.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sekiz değiştirme ve bir geri alma sonrasında üç küçültülmüş kopya oluşturuldu. Medyan süre 206,2 ms oldu. Segment 76.620.800 bayttan 67.174.400 bayta, WAL 15.124 bayttan 9.362 bayta indi. Üç dizin yeniden açıldı ve sorgu sonuçları kaynakla karşılaştırıldı. Kaynak dosyaların boyutları değişmedi. Bu üç deneme uzun süreli performans tahmini için yeterli bir örneklem sunmuyor.</p>
+<p>Bakım sırasında iki ayrıntı özellikle önemli. İlk olarak, küçültülmüş kopya silinen RID'lerin işaretlerini de taşıyor. Böylece silinmiş bir kayda referans yine <code>Conflict</code> üretiyor. İkinci olarak, kopyanın başlangıç kaydı okunup bitiş kaydı bulunamazsa motor eksik görüntüyü <code>Corrupt</code> ile reddediyor. <a href="tests/compact.rs">Kurtarma ve sıkıştırma testleri</a> bu davranışı kapsıyor.</p>
+<h3>Sürüm yükseltirken izleyeceğim yol</h3>
+<ol>
+<li>Eski sürümle okunabilen ayrı bir yedek alır, motor ve dosya biçimi bilgilerini birlikte saklarım. Yeni günlük kayıtlarını eski sürümün tanıyacağı varsayılmaz.</li>
+<li>Yeni sürümle bir kopya açar, kayıt kimliklerini, birkaç bilinen olasılığı, geçmiş sürümlerini ve ölçüm sonuçlarını karşılaştırırım.</li>
+<li>Yeni bir alan eklerken eski satırların değerini belirlerim. Hepsi aynı başlangıç değerini alabiliyorsa varsayılan kullanırım. Her kaydın değeri farklıysa <code>register_backfill</code> ile RID başına veri veririm.</li>
+<li>Kalıcı bir işlev değiştiğinde eski hesapların korunmasını, topluca yenilenmesini veya sonraki yazmada güncellenmesini açıkça seçerim.</li>
+<li>Yeni dizini kullanmaya geçmeden önce bekleyen geçişleri ve referansları doğrularım. İki dizini birbirinden bağımsız yazmaya açmam. Eski dizine dönüş, sonradan yapılmış yazmaları kendiliğinden taşımaz.</li>
+</ol>
+<h3>Bugün tasarımı sınırlayan noktalar</h3>
+<ul>
+<li>Bir veritabanında tek tablo ve aynı tablo içinde referanslar var. Dağıtık çalışma, genel tablo birleştirmeleri ve paralel yazıcılar bulunmuyor.</li>
+<li>Gözlem verileri belleğe alınıyor. Varsayılan kabul bütçesi 256 MiB. İşlem kopyaları, açık okuyucuların koruduğu eski veriler, indeksler ve geçici hesaplar ek bellek kullanabilir.</li>
+<li>Tek atomik günlük çerçevesi 16 MiB ile sınırlı. Büyük gruplar halinde zorunlu alan eklerken bu sınırı önceden hesaba katmak gerekiyor.</li>
+<li>40 qubit etiketi kabul edilebilse de 40 qubit yoğun complex128 vektörün ham boyutu 16 TiB. Denenen 64 MiB iş yükünden bu ölçekte performans sonucu çıkarılamaz.</li>
+<li><code>CommitUnknown</code> alınırsa motor kapatılıp tekrar açılarak sonuç kontrol edilmeli. Ölçümü veya eklemeyi doğrudan tekrarlamak ikinci bir değişikliğe yol açabilir.</li>
+<li>Görünürlük kuralları sorgu davranışını tanımlar. Doğrudan durum ve geçmiş erişimi temel kaydı inceleyebilir. Güvenilmeyen istemcilere özel bir erişim sınırı gerekir.</li>
+<li><code>ir::Op::Logic</code>, <code>Stats</code> ve <code>Profile</code> değişti. Rust tarafında bu yapıları doğrudan oluşturan veya ayrıştıran uygulamalar kontrol edilmeli.</li>
+</ul>
+<h2 id="bolum-8"><span>08</span>Doğruluk için hangi kanıtlar var?</h2>
+<p>İlk kayıtlı aşamada 9 Rust ve 3 Python testi, daha sonraki iki kontrol noktasında sırasıyla 30/9 ve 47/16 test vardı. Bu raporu hazırlarken biçim denetimi, katı Clippy, tüm özelliklerle Rust çalışma alanı ve Python testlerini yeniden çalıştırdım. <strong>58 Rust ve 20 Python testi geçti.</strong> Önceki paket doğrulamasında aynı 20 Python testi ayrı dizine açılmış release wheel ile de geçmişti.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Sorulacak soru</th>
+<th>Eldeki kontrol</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bir optimizasyon sonucu değiştiriyor mu?</td>
+<td><a href="tests/planner.rs">Eşik kombinasyonları</a>, <a href="tests/chains.rs">uzun zincirler</a>, <a href="tests/index.rs">indeks ve tarama</a> karşılaştırmaları.</td>
+</tr>
+<tr>
+<td>Geri alınan durum sonraki sorguya sızıyor mu?</td>
+<td><a href="tests/cache.rs">Önbellek testi</a> geçici durumla farklı bir sonuç alıyor, geri alıyor ve asıl sonucu yeniden denetliyor.</td>
+</tr>
+<tr>
+<td>Kesinti ölçümü ikinci kez örnekler mi?</td>
+<td><a href="tests/crash.rs">Kurtarma testi</a> ölçüm çerçevesinin eksik öneklerinde önceki durumu, tam çerçevede kaydedilen sonucu denetliyor.</td>
+</tr>
+<tr>
+<td>Faz, karmaşık sayı ve dolanıklık korunuyor mu?</td>
+<td><a href="tests/quantum.rs">Baz ve yoğunluk matrisi testleri</a>, <a href="tests/payload.rs">gösterim testleri</a> ve bağımsız NumPy kontrolleri.</td>
+</tr>
+<tr>
+<td>Diller arası veri aktarımında kayıp var mı?</td>
+<td><a href="tests/test_interop.py">Rust → Python → Rust</a> dosya, tohum, bağlam, geri alma, ölçüm, ekler ve geçmiş üzerinden sınandı.</td>
+</tr>
+<tr>
+<td>Geçiş başarısız olursa ne olur?</td>
+<td><a href="tests/test_remaining.py">Python geçiş testi</a> hatalı girdilerde WAL boyutunun değişmediğini, başarılı geçişte 20 kaydın tamamlandığını doğruluyor.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Çerçeve karşılaştırmalarında hazır Qiskit, Cirq ve PennyLane verileri kullanıldı. Tamamlanmış testler bütün platformlarda aynı sonucu, her olası hata bileşimini ya da gerçek elektrik kesintisi sonrası dosya sistemi davranışını garanti etmiyor.</p>
+<h2 id="bolum-9"><span>09</span>Benim önerdiğim sonraki aşama</h2>
+<p><strong>İlk hedefim, belirli bir sürümün verisini yedekten geri getirip aynı sonuçları farklı makinede yeniden üretebilmek olurdu.</strong> Ardından büyük veri ölçeğinde hangi işlemin darboğaz olduğunu ölçerdim. Aşağıdaki işler öneridir. Uygulanan özelliklerden ayrı tutulmalıdır.</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Öncelik</th>
+<th>Önerilen çalışma</th>
+<th>Bittiğini nasıl anlarız?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 · Tekrarlanabilir sürüm</td>
+<td>Kaynakları, kilit dosyasını, örnekleri ve ham ölçümleri gözden geçirilmiş bir Git sürümünde sabitle. Windows ve Linux için otomatik test kur.</td>
+<td>Temiz bir dizinden aynı sürüm derlenir. Rust ve Python testleri çalışır. Raporlar sürüm kimliğiyle eşleşir.</td>
+</tr>
+<tr>
+<td>P0 · Kurtarma</td>
+<td>Yazma, disk dolması, eşitleme ve dizin yayımlama adımlarında kontrollü hata üret. Ayrı bir deney ortamında gerçek güç kesintisi sınaması planla.</td>
+<td>Her kesinti noktasında yeniden açılan veri eski veya tamamlanmış işlemle eşleşir. Aynı ölçüm iki kez uygulanmaz. Belirsiz sonuçlar açıkça raporlanır.</td>
+</tr>
+<tr>
+<td>P0 · Dosya uyumluluğu</td>
+<td>Biçim sürümünü ve gereken yetenekleri açıkça kaydet. Eski paketlerle hazırlanmış küçük örnek veritabanlarını sabitle.</td>
+<td>Desteklenen dosya aynı RID ve sonuçlarla açılır. Desteklenmeyen sürüm veriyi değiştirmeden açıklayıcı hata verir.</td>
+</tr>
+<tr>
+<td>P1 · Büyük veri</td>
+<td>Önce 64 MiB, 256 MiB ve 1 GiB ile dene. Donanım izin verirse RAM’i aşan veri kullan. Yoğun veriyi, sayımı ve seyrek gözlemi ayrı ölç.</td>
+<td>Açılış süresi, tepe bellek, gerçek aygıt trafiği, okuyucu oluşturma maliyeti ve p99 birlikte izlenir. Kaynak sınırı aşımında kontrollü hata verilir.</td>
+</tr>
+<tr>
+<td>P1 · Gözlem depolaması</td>
+<td>WAL’dan yüklenen büyük gözlemler için ihtiyaç anında blok okuma tasarımını dene.</td>
+<td>Tek kayıt sorgusu, ilgisiz bütün gözlemleri belleğe almadan doğru sonucu üretir. Geri alma ve sürüm yalıtımı korunur.</td>
+</tr>
+<tr>
+<td>P1 · Okuyucular</td>
+<td>Satır metadatası ve indeksleri kopyalamanın maliyetini 1, 4 ve 16 okuyucuda ölç. Gerekirse değişmez sayfaları paylaş.</td>
+<td>Okuyucu açılış süresi ve ek bellek raporlanır. Uzun okuma sırasında eski görünüm sabit kalır.</td>
+</tr>
+<tr>
+<td>P1 · Sayısal doğruluk</td>
+<td>Rastgele normalize vektörler, yaklaşık gösterimler, eşik sınırları ve farklı eksen sıraları için bağımsız referansları genişlet.</td>
+<td>Hızlandırılmış ve tam değerlendirme aynı satırları döndürür. Sayısal farklar işlem bazında önceden belirlenen toleransı aşmaz.</td>
+</tr>
+<tr>
+<td>P2 · Uyarlanabilir hesap</td>
+<td>Hesap süresi, geçersizleşme sıklığı ve giriş boyutunu izleyerek mevcut sıklık kuralıyla karşılaştır.</td>
+<td>Karar <code>profile</code> üzerinden açıklanır. Aynı iş yükünde toplam maliyet düşüyorsa yeni politika seçilir.</td>
+</tr>
+<tr>
+<td>P2 · Ürünleştirme</td>
+<td>Kurulumu, hata sınıflarını, bakım komutlarını ve çalışan tek bir uçtan uca örneği sürümle birlikte yayımlanabilir hale getir.</td>
+<td>Yeni bir kullanıcı örneği temiz ortamda kurar, kayıt oluşturur, ölçer, kapatır ve geri açar.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>İlk gerçek pilotu nasıl seçerdim?</h3>
+<p>Bir araştırma ekibinin hazır durumlarını ve deney parametrelerini alırdım. İlk gün yalnızca mevcut sonuçların yeniden üretildiğini kontrol eder, daha sonra önceden tanımlanmamış olasılık ve baz sorgularını eklerdim. Son adımda eski bir sürümden dal açar, bir ölçümü kaydeder ve yedekten geri dönüşü denerdim.</p>
+<p>Bu pilotta üç soru belirleyici olur. Yeni bir bilimsel soru için kaç durum yeniden okunuyor? Eski bir sonuç hangi veri ve şema sürümüyle yeniden üretilebiliyor? Bir kesintiden sonra kullanıcı hangi işlemin kesin olarak tamamlandığını anlayabiliyor mu?</p>
+<p>Bu cevaplar yeterince güçlü hale geldiğinde çoklu tablo veya daha fazla paralellik için gerçek kullanım ihtiyacına bakardım. Native derleme için önce işlemci profilinde yorumlayıcının belirgin maliyet oluşturmasını arardım. Dağıtık çalışmayı, tek makinede doğruluk ve dosya uyumluluğu güvenilir biçimde gösterildikten sonra ele alırdım. Devre çalıştırma ve genel amaçlı uygulama yürütme proje kapsamı dışında kalmalı.</p>
+<h2 id="bolum-10"><span>10</span>İki çalışan örnek</h2>
+<p>Örnekler <a href="README.md">README’deki</a> Python kurulumu sonrası proje kökünden çalışır. İkisi de geçici dizin kullanır. Bu rapor hazırlanırken her iki kod parçası çalıştırıldı.</p>
+<h3>Farklı sonuçlar, ortak olasılık hesabı</h3>
+<p>Her kontrolün ilk sayısı eşleşen satır sayısı, ikincisi ek blok okumasıdır. A hiçbir satır döndürmezken B iki satır döndürüyor. B’nin ek okuma yapmaması, yeniden kullanılan değerin son satır listesinden bağımsız olduğunu gösteriyor.</p>
+<pre><code class="language-python">from pathlib import Path
+from tempfile import TemporaryDirectory
+import numpy as np
+from yalqun import Database
+
+with TemporaryDirectory() as folder:
+    db = Database.open(Path(folder) / &quot;deney.ydb&quot;)
+    try:
+        schema = Path(&quot;examples/experiment.yql&quot;).read_text(encoding=&quot;utf-8&quot;)
+        db.register(schema)
+        for _ in range(2):
+            db.execute(&quot;save&quot;, state=np.full(4, 0.5, complex), threshold=0.2)
+
+        db.register(schema + &quot;&quot;&quot;
+        query A()=&gt;Experiment when probability(state,|10&gt;) &gt; 0.5
+        query B()=&gt;Experiment when probability(state,|10&gt;) &lt; 0.8
+        query set(id:rid,v:statevector&lt;2&gt;)=&gt;Experiment(id).update(state:v)
+        &quot;&quot;&quot;)
+
+        def check(name, **params):
+            rows, profile = db.profile(name, **params)
+            return len(rows), profile[&quot;state_reads&quot;]
+
+        assert check(&quot;by_probability&quot;, min=0.2) == (2, 0)
+        assert check(&quot;A&quot;) == (0, 2)
+        assert check(&quot;A&quot;) == (0, 0)
+        assert check(&quot;B&quot;) == (2, 0)
+        db.execute(&quot;change_threshold&quot;, id=1, value=0.6)
+        assert check(&quot;B&quot;) == (2, 0)
+        db.execute(&quot;set&quot;, id=1, v=np.array([0, 0, 1, 0], complex))
+        assert check(&quot;A&quot;) == (1, 1)
+    finally:
+        db.close()
+</code></pre>
+<h3>Bell durumunda ortak örnekleme</h3>
+<p>İki koşullu alan aynı çekilişte aynı etiketi kullanır. Bu örnek açık görünüm, beklenen değer ve 64 ortak çekilişi bir arada denetler.</p>
+<pre><code class="language-python">from tempfile import TemporaryDirectory
+import numpy as np
+from yalqun import Database
+
+with TemporaryDirectory() as folder:
+    db = Database.open(folder)
+    try:
+        db.register_file(&quot;examples/bell.yql&quot;)
+        v = np.array([1, 0, 0, 1], complex) / np.sqrt(2)
+        rid = db.execute_in(&quot;global&quot;, &quot;add&quot;, v=v)
+        for label, expected in [(&quot;00&quot;, 10), (&quot;11&quot;, 20)]:
+            with db.transaction(label):
+                row = db.execute(&quot;read&quot;)[0]
+                assert row[&quot;value&quot;] == row[&quot;other&quot;] == expected
+        mean = db.expected_value(&quot;read&quot;, rid, &quot;state&quot;, &quot;value&quot;)
+        assert np.isclose(mean, 15)
+        for label, row in db.sample_rows(&quot;read&quot;, rid, &quot;state&quot;, 64, seed=7):
+            assert label in (&quot;00&quot;, &quot;11&quot;)
+            assert row[&quot;value&quot;] == row[&quot;other&quot;]
+    finally:
+        db.close()
+</code></pre>
+<h2 id="bolum-11"><span>11</span>Kaynaklara hızlı erişim</h2>
+<ul>
+<li><strong>Sistemi kurmak için</strong> <a href="README.md">README</a>, <a href="PYTHON_SDK.md">Python SDK</a> ve <a href="RUST_SDK.md">Rust SDK</a>.</li>
+<li><strong>Bir sorgunun davranışını anlamak için</strong> <a href="YQL_REFERENCE.md">YQL</a>, <a href="STATE_CONTEXT.md">bağlam</a>, <a href="CONDITIONAL_STORAGE.md">koşullu depolama</a> ve <a href="QUANTUM_TYPES.md">matematik</a>.</li>
+<li><strong>Motoru geliştirmek için</strong> <a href="ARCHITECTURE.md">mimari</a>, <a href="DEPENDENCY_CACHE.md">önbellek</a>, <a href="STORAGE_FORMAT.md">depolama biçimi</a> ve <a href="TRANSACTIONS.md">işlemler</a>.</li>
+<li><strong>Sonuçları denetlemek için</strong> <a href="IMPLEMENTATION_PROGRESS.md">ilerleme günlüğü</a>, <a href="FINAL_REPORT.md">teknik rapor</a> ve <a href="BENCHMARKS.md">ölçümler</a>.</li>
+</ul>
+<p><em>Yalqun Rozi’ye ve Uygur dilini yaşatanlara ithafen.</em></p>
+
+<footer><a href="YALQUNDB_DEGERLENDIRME.md">Markdown metni</a><a href="#ust">Başa dön ↑</a></footer></main></div></body></html>
