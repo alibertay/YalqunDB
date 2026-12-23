@@ -81,7 +81,7 @@ Use Rust 1.85 and CPython 3.13 for the reference build. Run `cargo test --worksp
 
 ## Related projects
 
-[Heyit](https://github.com/alibertay/Heyit) provides an optional execution runtime for generating states. The [joint example](examples/heyit_yalqun.py) needs both 0.1.1 candidates. Neither base package depends on the other.
+[Heyit](https://github.com/alibertay/Heyit) provides an optional execution runtime for generating states. The [joint example](examples/heyit_yalqun.py) needs both 0.1.1 candidates. Run `python examples/heyit_yalqun.py` to check Bell and GHZ states, relative phase, qubit ordering and persistent conditional values against NumPy. Neither base package depends on the other.
 
 ## License
 

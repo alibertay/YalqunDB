@@ -69,6 +69,13 @@ jobs:
           unzip -q 'rc-dist/*.whl' -d extracted
           find extracted -name '*.so' -exec otool -L {} +
       - run: python scripts/test_wheel.py rc-dist
+      - name: Check native macOS workspace
+        if: runner.os == 'macOS' && matrix.python == '3.13'
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal --component clippy,rustfmt
+          cargo +1.85.0 fmt --all -- --check
+          cargo +1.85.0 clippy --locked --workspace --all-targets
+          cargo +1.85.0 test --workspace --locked
       - uses: actions/upload-artifact@v4
         with:
           name: candidate-${{ matrix.os }}-${{ matrix.python }}
