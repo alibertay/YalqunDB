@@ -3,11 +3,20 @@ requires=["maturin>=1.7,<2"]
 build-backend="maturin"
 
 [project]
+readme = "PYPI.md"
 name="yalqun"
 version="0.1.0"
 requires-python=">=3.9"
 dependencies=["numpy>=1.24"]
 
+description = "Store and query externally supplied quantum states in an embedded Rust database with NumPy support"
+authors = [{ name = "alibertay" }]
+
+[project.urls]
+Repository = "https://github.com/alibertay/YalqunDB"
+Documentation = "https://github.com/alibertay/YalqunDB/blob/main/PYTHON_SDK.md"
+
 [tool.maturin]
+strip = true
 module-name="yalqun._yalqun"
 python-source="py"

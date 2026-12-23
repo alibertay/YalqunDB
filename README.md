@@ -1,5 +1,7 @@
 # YalqunDB
 
+[Python SDK](python/PYPI.md) | `python -m pip install yalqun`
+
 *Yalqun Rozi’ye ve Uygur dilini yaşatanlara ithafen.*
 
 **Phase 3 · 22 Aralık 2026 · Deneysel embedded sürüm**
