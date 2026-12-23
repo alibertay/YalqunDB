@@ -899,6 +899,7 @@ fn parse_basis(b: &Bound<'_, PyAny>) -> PyResult<Basis> {
 }
 #[pymodule]
 fn _yalqun(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_class::<Database>()?;
     m.add_class::<PyObservation>()?;
     Ok(())

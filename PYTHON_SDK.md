@@ -1,5 +1,7 @@
 # Python SDK • yalqun
 
+Use `Database.open(path)` as a context manager in 0.1.1 to close the handle on exit. A separate `with db.transaction("global"):` controls commit and rollback. Select a bit string for a conditional read. Supply a normalized NumPy complex128 vector to preserve precision. The Python database forwards public operations to the Rust binding under a lock. Raw engine internals and direct begin/commit/rollback are intentionally hidden. Use the transaction helper. The SDK accepts states from external runtimes and does not execute quantum circuits.
+
 Kurulum [README](README.md) içinde. API'nin çalışan örnekleri [test dosyasında](tests/test_phase2.py).
 
 ```python

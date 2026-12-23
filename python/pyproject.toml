@@ -1,22 +1,26 @@
 [build-system]
-requires=["maturin>=1.7,<2"]
+requires=["maturin>=1.16,<2"]
 build-backend="maturin"
 
 [project]
 readme = "PYPI.md"
 name="yalqun"
-version="0.1.0"
-requires-python=">=3.9"
+version = "0.1.1"
+requires-python=">=3.9,<3.14"
 dependencies=["numpy>=1.24"]
 
 description = "Store and query externally supplied quantum states in an embedded Rust database with NumPy support"
 authors = [{ name = "alibertay" }]
 
+classifiers = ["Programming Language :: Rust", "Programming Language :: Python :: 3", "Development Status :: 3 - Alpha"]
+
 [project.urls]
+Issues = "https://github.com/alibertay/YalqunDB/issues"
 Repository = "https://github.com/alibertay/YalqunDB"
 Documentation = "https://github.com/alibertay/YalqunDB/blob/main/PYTHON_SDK.md"
 
 [tool.maturin]
+exclude = ["**/.pytest_cache/**", ".pytest_cache/**", "**/benchmarks/**", "**/ci-requirements.txt", "**/__pycache__/**", "**/*.pyc", "**/*.env", "**/*.pem", "**/*.key"]
 strip = true
 module-name="yalqun._yalqun"
 python-source="py"

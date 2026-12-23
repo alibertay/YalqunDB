@@ -8,7 +8,8 @@ import tarfile
 import tempfile
 
 raw = Path("benchmarks/raw")
-name = "yalqun-0.1.0"
+import tomllib
+name = "yalqun-" + tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
     with tarfile.open(Path("target/package")/(name+".crate")) as archive:

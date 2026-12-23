@@ -32,3 +32,11 @@ yalqun.manifest
 /benchmarks/data/
 
 /python/dist/
+
+# Local release and authentication files
+.pypirc
+wheelhouse/
+/rc-dist/
+*.tar.gz
+
+/artifacts/release/

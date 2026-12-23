@@ -8,7 +8,7 @@ from time import perf_counter_ns
 
 import numpy as np
 
-from ._yalqun import Database as _Core, Observation
+from ._yalqun import __version__, Database as _Core, Observation
 from .adapters import from_qiskit, from_cirq, from_pennylane, condition_source, function_source
 
 
@@ -22,6 +22,7 @@ def _inputs(kwargs):
 
 
 class Database:
+    """Local YQL store. A context manager closes the underlying engine on exit."""
     def __init__(self, engine):
         self._engine = engine
         self._lock = RLock()
@@ -30,7 +31,15 @@ class Database:
 
     @classmethod
     def open(cls, path, *, observation_limit=256 << 20):
+        """Open or create a local database directory with a byte limit per observation."""
         return cls(_Core.open(path, observation_limit))
+
+    def __enter__(self) -> "Database":
+        """Use the database as a resource. Use transaction() for atomic writes."""
+        return self
+
+    def __exit__(self, exc_type, exc, traceback) -> None:
+        self.close()
 
     def __getattr__(self, name):
         if name.startswith("_") or name in {"begin", "commit", "rollback", "scoped"}:
@@ -64,7 +73,8 @@ class Database:
                 self._active = False
                 self._scope = ""
 
-    def execute(self, name, /, **kwargs):
+    def execute(self, name: str, /, **kwargs):
+        """Execute a registered YQL query in the current transaction scope."""
         with self._lock:
             if self._scope:
                 return self.execute_in(self._scope, name, **kwargs)
