@@ -6,13 +6,13 @@ These are local release candidates. The public 0.1.0 wheel covers Windows x64 CP
 | --- | --- | --- |
 | Windows x86-64 | 3.9, 3.10, 3.11, 3.12, 3.13 | Native Windows tests |
 | Linux x86-64, glibc 2.28+ | 3.9, 3.10, 3.11, 3.12, 3.13 | manylinux container, auditwheel and runtime tests |
-| Linux ARM64 | 3.9–3.13 targeted | Native runner required |
+| Linux ARM64, glibc 2.28+ | 3.9, 3.10, 3.11, 3.12, 3.13 | [Native wheel checks at e47c8ee](https://github.com/alibertay/YalqunDB/actions/runs/51442339396) |
 | macOS Apple Silicon and Intel | 3.9–3.13 targeted | Native runners required for loading, linking and persistence |
 | Windows ARM64 and musllinux | None claimed | Deferred until native runtime and dependency coverage exist |
 | CPython 3.14 | Unsupported | PyO3 0.23.5 rejected the standard interpreter in a Linux build |
 | Free-threaded Python | Unsupported | Requires a separate extension and thread-safety audit |
 
-No built-only targets are claimed. The Linux tests ran inside Docker on an x86-64 Windows host. They cover a glibc baseline, not every distribution. Native runner coverage remains pending. The Windows host had build tools installed. The binary install tests restricted PATH to Python and Windows system directories. Python 3.9 from the standalone interpreter distribution required a base interpreter path without spaces for its venv launcher. The test environment and example database paths included spaces and Unicode.
+No built-only targets are claimed. The local Linux tests ran inside Docker on an x86-64 Windows host. They cover a glibc baseline, not every distribution. Full macOS coverage remains pending. The Windows host had build tools installed. The binary install tests restricted PATH to Python and Windows system directories. Python 3.9 from the standalone interpreter distribution required a base interpreter path without spaces for its venv launcher. The test environment and example database paths included spaces and Unicode.
 
 ## Local artifacts
 

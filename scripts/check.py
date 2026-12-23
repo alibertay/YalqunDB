@@ -34,7 +34,14 @@ if __name__ == "__main__":
     run("rustfmt","--edition","2021","--check","src/operations.rs")
     run("cargo","clippy","--workspace","--all-targets","--all-features","--locked","--","-D","warnings")
     run("cargo","test","--workspace","--all-features","--locked")
-    run("cargo","build","--release","--workspace","--locked")
+    if sys.platform == "darwin":
+        # The host interpreter provides Python symbols when it loads the cdylib.
+        # Apply dynamic lookup only to the extension, never to tests or binaries.
+        run("cargo", "build", "--release", "--locked", "-p", "yalqun")
+        run("cargo", "rustc", "--release", "--locked", "-p", "yalqun-python", "--",
+            "-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup")
+    else:
+        run("cargo", "build", "--release", "--workspace", "--locked")
     with tempfile.TemporaryDirectory() as d:
         py, env=install(Path(d))
         run(py,"-m","pytest","-ra","--basetemp="+str(Path(d)/"cases"),"--junitxml="+str(logs/"pytest.xml"),env=env)
