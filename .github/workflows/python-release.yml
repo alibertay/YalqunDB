@@ -94,6 +94,16 @@ jobs:
         with:
           components: rustfmt, clippy
       - run: python3.13 -m pip install maturin==1.16.0
+      - name: Check Apple Silicon engine and installed Python package
+        if: runner.arch == 'ARM64'
+        run: python3.13 scripts/check.py
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.arch == 'ARM64'
+        with:
+          name: tests-${{ matrix.os }}
+          path: |
+            benchmarks/raw/pytest.xml
+            benchmarks/raw/wheel-env.txt
       - name: Build and test native wheels
         shell: bash
         run: |
