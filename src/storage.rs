@@ -850,6 +850,7 @@ fn decode(b: &[u8]) -> Complex128 {
 }
 #[test]
 fn recovery() -> Result<()> {
+    let _guard = faults::RECOVERY_TEST.lock().unwrap();
     let dir = tempfile::tempdir()?;
     let p = dir.path();
     let (mut store, _) = Store::open(p)?;

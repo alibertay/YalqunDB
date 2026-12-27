@@ -1,6 +1,11 @@
 //! Only built into the Rust unit test harness, never into a library or wheel.
 use super::*;
 use std::{cell::RefCell, process::Command};
+
+// A concurrent fork can retain another test's WAL lock until exec, even with
+// close-on-exec. Keep child launches and close/reopen sequences disjoint.
+pub(super) static RECOVERY_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 thread_local! {static POINT:RefCell<String>=const{RefCell::new(String::new())};}
 fn at(name: &str) -> bool {
     POINT.with(|x| x.borrow().as_str() == name)
@@ -137,6 +142,7 @@ fn verify(path: &Path) -> Result<usize> {
 
 #[test]
 fn process_matrix() -> Result<()> {
+    let _guard = RECOVERY_TEST.lock().unwrap();
     if let Ok(name) = std::env::var("YQ_UNIT_CHILD") {
         // Only use an empty sandbox provisioned by our parent test.
         let dir = std::env::current_dir()?;
@@ -222,6 +228,7 @@ fn process_matrix() -> Result<()> {
 
 #[test]
 fn sampled_update_replays_recorded_context() -> Result<()> {
+    let _guard = RECOVERY_TEST.lock().unwrap();
     let tmp = tempfile::tempdir()?;
     let path = tmp.path();
     let mut db = Database::open(path)?;
@@ -272,6 +279,7 @@ fn sampled_update_replays_recorded_context() -> Result<()> {
 
 #[test]
 fn interrupted_legacy_conversion() -> Result<()> {
+    let _guard = RECOVERY_TEST.lock().unwrap();
     if std::env::var_os("YQ_LEGACY_CHILD").is_some() {
         let dir = std::env::current_dir()?;
         assert!(dir.join("sandbox.marker").is_file() && !dir.join("out").exists());

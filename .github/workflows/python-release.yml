@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+        os: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm]
         python: ['3.9', '3.10', '3.11', '3.12', '3.13']
     runs-on: ${{ matrix.os }}
     env:
@@ -64,26 +64,60 @@ jobs:
         run: |
           python -m pip install auditwheel
           auditwheel show rc-dist/*.whl
-      - if: runner.os == 'macOS'
-        run: |
-          unzip -q 'rc-dist/*.whl' -d extracted
-          find extracted -name '*.so' -exec otool -L {} +
       - run: python scripts/test_wheel.py rc-dist
-      - name: Check native macOS workspace
-        if: runner.os == 'macOS' && matrix.python == '3.13'
-        run: |
-          rustup toolchain install 1.85.0 --profile minimal --component clippy,rustfmt
-          cargo +1.85.0 fmt --all -- --check
-          cargo +1.85.0 clippy --locked --workspace --all-targets
-          cargo +1.85.0 test --workspace --locked
       - uses: actions/upload-artifact@v4
         with:
           name: candidate-${{ matrix.os }}-${{ matrix.python }}
           path: rc-dist/*.whl
           if-no-files-found: error
 
+  # Reuse one hosted runner per architecture across all five interpreters.
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    env:
+      RUSTFLAGS: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.9
+            3.10
+            3.11
+            3.12
+            3.13
+      - uses: dtolnay/rust-toolchain@1.85.0
+        with:
+          components: rustfmt, clippy
+      - run: python3.13 -m pip install maturin==1.16.0
+      - name: Build and test native wheels
+        shell: bash
+        run: |
+          for py in python3.9 python3.10 python3.11 python3.12 python3.13; do
+            echo "::group::$py"
+            maturin build --release --locked -m python/Cargo.toml -i "$py" --out rc-dist
+            "$py" scripts/test_wheel.py rc-dist
+            echo "::endgroup::"
+          done
+          unzip -q 'rc-dist/*.whl' '*.so' -d extracted
+          find extracted -name '*.so' -exec otool -L {} +
+      - name: Check native macOS workspace
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets
+          cargo test --workspace --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.os }}
+          path: rc-dist/*.whl
+          if-no-files-found: error
+
   validate:
-    needs: [wheel, source]
+    needs: [wheel, macos, source]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
