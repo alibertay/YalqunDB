@@ -63,3 +63,65 @@ def test_rank(tmp_path):
             assert out["block_reads"] == 64
         with pytest.raises(ValueError):
             db.top_k(1, "v", 0)
+
+
+def test_shared_branches(tmp_path):
+    store = CheckpointStore(tmp_path)
+    data = np.array([1, 0], dtype="<c16").tobytes()
+    a = store.save("v1", data)
+    b = store.save("v2" * 4000, data, parent=a, owner="app")
+    store.pin(b, "other")
+    store.pin(b, "app", False)
+    c = store.save("v1", data, parent=a)
+    d = store.save("v1", data, parent=c)
+    assert not store.cleanup(0, live=[d])["ids"]
+    plan = store.cleanup(0, target_bytes=0)
+    assert (
+        plan["ids"] == [d, c] and plan["reclaimable_bytes"] and not plan["target_met"]
+    )
+    with pytest.raises(ValueError):
+        store.cleanup(0, live=["missing"], dry_run=False)
+    store.protect(c)
+    assert store.retain(0) == 1
+    with pytest.raises(ValueError):
+        store.delete(b)
+    store.pin(b, "other", False)
+    assert store.retain(0) == 1
+    assert store.load(a)["state"] == data
+    assert store.cleanup(0, target_bytes=store.usage()["bytes"])["ids"] == []
+
+
+def test_interrupted_prune(tmp_path, monkeypatch):
+    import shutil
+
+    store = CheckpointStore(tmp_path)
+    data = np.array([1, 0], dtype="<c16").tobytes()
+    a = store.save("v1", data)
+    store.save("v1", data, parent=a)
+
+    def fail(*args):
+        raise OSError("interrupted")
+
+    with monkeypatch.context() as m:
+        m.setattr(shutil, "rmtree", fail)
+        with pytest.raises(OSError):
+            store.retain(0)
+    assert store.recover_cleanup() == 1
+    assert store.load(a)["state"] == data
+    (tmp_path / a / "header").write_bytes(b"broken")
+    with pytest.raises(ValueError):
+        store.retain(0)
+    assert (tmp_path / a).exists()
+
+
+def test_transfer(tmp_path):
+    store = CheckpointStore(tmp_path)
+    data = np.eye(1, 1024, dtype="<c16").tobytes()
+    a = store.save("v1", data)
+    assert store.load(a)["state"] == data
+    with Database.open(tmp_path / a / "state.ydb") as db:
+        with pytest.raises(ValueError):
+            db.state_bytes(1, "data", 32)
+        db.memory_budget(1024)
+        with pytest.raises(ValueError):
+            db.state_bytes(1, "data", len(data))

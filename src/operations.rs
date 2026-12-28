@@ -102,6 +102,22 @@ impl Database {
         versions.sort_unstable();
         Ok(versions)
     }
+    /// Size of a budget-checked dense little-endian complex128 transfer.
+    pub fn state_byte_len(&self, id: Rid, field: &str) -> Result<usize> {
+        let Value::Block { bits, .. } = self.handle(id, field)? else {
+            return Err(Error::Unsupported);
+        };
+        self.store.transfer_len(bits)
+    }
+
+    /// Verify block checksums while filling a caller-provided buffer. Discard on error.
+    pub fn copy_state_into(&mut self, id: Rid, field: &str, dest: &mut [u8]) -> Result<()> {
+        let Value::Block { bits, offset } = self.handle(id, field)? else {
+            return Err(Error::Unsupported);
+        };
+        self.store.copy_blocks(offset, bits, dest)
+    }
+
     pub fn state(&mut self, id: Rid, field: &str, version: Option<u64>) -> Result<Vec<Complex128>> {
         let mut h = self.handle(id, field)?;
         if matches!(h, Value::Observed { .. }) {

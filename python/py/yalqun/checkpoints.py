@@ -32,6 +32,8 @@ def _encode(info):
 
 def _publish(folder, info):
     raw = _encode(info)
+    if len(raw) + 65 > 65536:
+        raise ValueError("Checkpoint header too large")
     with (folder / "header.tmp").open("xb") as f:
         f.write(hashlib.sha256(raw).hexdigest().encode() + b"\n" + raw)
         f.flush()
@@ -46,6 +48,8 @@ class CheckpointStore:
     def __init__(self, path, *, max_bytes=64 << 20, disk_bytes=None):
         self.path = Path(path).resolve()
         self.path.mkdir(parents=True, exist_ok=True)
+        if type(max_bytes) is not int or not 32 <= max_bytes <= 4 << 30:
+            raise ValueError("Invalid transfer budget")
         self.max_bytes = max_bytes
         self.disk_bytes = disk_bytes
 
@@ -100,8 +104,8 @@ class CheckpointStore:
                 "count": sum(1 for _ in self._items()),
             }
 
-    def save(self, metadata, state, *, parent=None, protected=False):
-        if not isinstance(metadata, str) or len(metadata.encode()) > 4096:
+    def save(self, metadata, state, *, parent=None, protected=False, owner=None):
+        if not isinstance(metadata, str) or len(metadata.encode()) > 49152:
             raise ValueError("Expected a short runtime header")
         if (
             not isinstance(state, bytes)
@@ -118,15 +122,17 @@ class CheckpointStore:
             folder = Path(tmp) / key
             folder.mkdir()
             with Database.open(folder / "state.ydb") as db:
+                db.memory_budget(self.max_bytes + (8 << 20))
                 db.register(
                     f"table Snapshot {{stored data:statevector<{n}>}}\nquery save(v:statevector<{n}>)=>Snapshot.insert(data:v)\nquery records()=>Snapshot when true select @rid"
                 )
-                rid = db.execute_in("global", "save", v=vector.copy())
+                rid = db.execute_in("global", "save", v=vector)
             info = dict(
                 id=key,
                 version=1,
                 parent=parent,
                 protected=bool(protected),
+                owners=[] if owner is None else [self._owner(owner)],
                 created_ns=time.time_ns(),
                 metadata=metadata,
                 rid=rid,
@@ -152,9 +158,8 @@ class CheckpointStore:
                 rid = info["rid"]
                 if db.execute_in("global", "records") != [{"@rid": rid}]:
                     raise ValueError("Checkpoint record mismatch")
-                if db.top_k(rid, "data", 1)["scanned"] * 16 != info["bytes"]:
-                    raise ValueError("Checkpoint dimensions changed")
-                state = db.state(rid, "data").astype("<c16", copy=False).tobytes()
+                db.memory_budget(self.max_bytes + (8 << 20))
+                state = db.state_bytes(rid, "data", info["bytes"])
             if hashlib.sha256(state).hexdigest() != info["sha256"]:
                 raise ValueError("Checkpoint state integrity failure")
             return {**info, "state": state}
@@ -180,42 +185,118 @@ class CheckpointStore:
             (folder / "header.tmp").unlink(missing_ok=True)
             _publish(folder, {**info, "protected": bool(enabled)})
 
-    def _delete(self, key):
-        if self._read(key)["protected"] or any(
-            i["parent"] == key for i in self._items()
-        ):
-            raise ValueError("Protected or referenced checkpoint")
+    @staticmethod
+    def _owner(name):
+        if not isinstance(name, str) or not re.fullmatch(r"[\w.-]{1,128}", name):
+            raise ValueError("Invalid owner")
+        return name
+
+    def pin(self, key, owner, enabled=True):
+        """Atomically acquire or release one named reference."""
+        with self._lock():
+            info = self._read(key)
+            owners = set(info.get("owners", []))
+            (owners.add if enabled else owners.discard)(self._owner(owner))
+            folder = self._dir(key)
+            (folder / "header.tmp").unlink(missing_ok=True)
+            _publish(folder, {**info, "owners": sorted(owners)})
+
+    def _remove_leaf(self, key):
         trash = self.path / (".removed-" + key)
         self._dir(key).rename(trash)
         _sync(self.path)
         shutil.rmtree(trash)
 
+    def recover_cleanup(self):
+        """Finish interrupted trash removal under the store lock."""
+        count = 0
+        with self._lock():
+            for path in self.path.glob(".removed-*"):
+                if (
+                    re.fullmatch(r"\.removed-[a-f0-9]{32}", path.name)
+                    and path.resolve() == path
+                    and path.is_dir()
+                ):
+                    shutil.rmtree(path)
+                    count += 1
+            _sync(self.path)
+        return count
+
     def delete(self, key):
         with self._lock():
-            self._delete(key)
+            info = self._read(key)
+            if (
+                info["protected"]
+                or info.get("owners")
+                or any(i["parent"] == key for i in self._items())
+            ):
+                raise ValueError("Protected or referenced checkpoint")
+            self._remove_leaf(key)
+
+    def cleanup(self, keep, *, live=(), target_bytes=None, dry_run=True):
+        """Plan or execute under one lock. Never replay a stale deletion list."""
+        if type(keep) is not int or not 0 <= keep <= 65536:
+            raise ValueError("Invalid retention limit")
+        if target_bytes is not None and (
+            type(target_bytes) is not int or target_bytes < 0
+        ):
+            raise ValueError("Invalid storage target")
+        if type(dry_run) is not bool:
+            raise ValueError("Expected a boolean")
+        with self._lock():
+            roots = set(live)
+            parents = {}
+            timestamps = {}
+            for item in self._items():
+                key = item["id"]
+                if item["protected"] or item.get("owners"):
+                    roots.add(key)
+                parents[key] = item["parent"]
+                timestamps[key] = (item["created_ns"], key)
+            if roots - parents.keys():
+                raise ValueError("Unknown live checkpoint")
+            roots.update(heapq.nlargest(keep, parents, key=timestamps.get))
+            children = dict.fromkeys(parents, 0)
+            for parent in parents.values():
+                if parent is not None:
+                    if parent not in parents:
+                        raise ValueError("Missing checkpoint parent")
+                    children[parent] += 1
+            leaves = [timestamps[k] for k, v in children.items() if v == 0]
+            heapq.heapify(leaves)
+            eligible = []
+            while leaves:
+                _, key = heapq.heappop(leaves)
+                parent = parents[key]
+                if key not in roots:
+                    eligible.append(key)
+                if parent is not None:
+                    if key in roots:
+                        roots.add(parent)
+                    children[parent] -= 1
+                    if not children[parent]:
+                        heapq.heappush(leaves, timestamps[parent])
+            if len(roots) + len(eligible) != len(parents):
+                raise ValueError("Checkpoint cycle")
+            used = self._size(self.path) if target_bytes is not None else None
+            reclaimed = 0
+            plan = []
+            for key in eligible:
+                if target_bytes is not None and used - reclaimed <= target_bytes:
+                    break
+                reclaimed += self._size(self._dir(key))
+                plan.append(key)
+            if not dry_run:
+                for key in plan:
+                    self._remove_leaf(key)
+            return dict(
+                ids=plan,
+                reclaimable_bytes=reclaimed,
+                used_bytes=used,
+                target_met=target_bytes is None or used - reclaimed <= target_bytes,
+                dry_run=dry_run,
+                retained=len(parents) - len(plan),
+            )
 
     def retain(self, keep):
-        """Keep newest records, all protected records and their ancestors."""
-        if not 0 <= keep <= 65536:
-            raise ValueError("Invalid retention limit")
-        with self._lock():
-            recent = heapq.nlargest(
-                keep, self._items(), key=lambda i: (i["created_ns"], i["id"])
-            )
-            saved = {i["id"] for i in recent}
-            count = 0
-            while True:
-                leaf = next(
-                    (
-                        i
-                        for i in self._items()
-                        if not i["protected"]
-                        and i["id"] not in saved
-                        and not any(j["parent"] == i["id"] for j in self._items())
-                    ),
-                    None,
-                )
-                if leaf is None:
-                    return count
-                self._delete(leaf["id"])
-                count += 1
+        return len(self.cleanup(keep, dry_run=False)["ids"])

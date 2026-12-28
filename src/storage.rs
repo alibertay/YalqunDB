@@ -822,6 +822,28 @@ impl Store {
         let b = self.block(offset, bits, index)?;
         Ok(decode(&b[index as usize % self.size * 16..]))
     }
+    pub(crate) fn transfer_len(&self, bits: u8) -> Result<usize> {
+        let len = 1usize
+            .checked_shl(bits.into())
+            .and_then(|n| n.checked_mul(16))
+            .ok_or(Error::Budget)?;
+        let scratch = len.min(self.size * 16) + 4;
+        if len > self.budget.saturating_sub(scratch) {
+            return Err(Error::Budget);
+        }
+        Ok(len)
+    }
+
+    pub(crate) fn copy_blocks(&mut self, offset: u64, bits: u8, dest: &mut [u8]) -> Result<()> {
+        if self.transfer_len(bits)? != dest.len() {
+            return Err(Error::Dimension);
+        }
+        for (i, chunk) in dest.chunks_mut(self.size * 16).enumerate() {
+            chunk.copy_from_slice(&self.block(offset, bits, i as u64 * self.size as u64)?);
+        }
+        Ok(())
+    }
+
     fn block(&mut self, offset: u64, bits: u8, index: u64) -> Result<Vec<u8>> {
         let n = 1u64 << bits;
         if index >= n {

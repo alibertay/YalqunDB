@@ -486,6 +486,22 @@ impl Database {
         db.admission = admission;
         Ok(())
     }
+    fn state_bytes<'py>(
+        &mut self,
+        py: Python<'py>,
+        id: u64,
+        field: &str,
+        expected: usize,
+    ) -> PyResult<Bound<'py, pyo3::types::PyBytes>> {
+        let db = self.db()?;
+        if db.state_byte_len(id, field).map_err(err)? != expected {
+            return Err(PyValueError::new_err("Checkpoint dimensions changed"));
+        }
+        pyo3::types::PyBytes::new_with(py, expected, |dest| {
+            db.copy_state_into(id, field, dest).map_err(err)
+        })
+    }
+
     fn memory_budget(&mut self, bytes: usize) -> PyResult<()> {
         self.db()?.memory_budget(bytes);
         Ok(())
