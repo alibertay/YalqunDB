@@ -1,0 +1,3 @@
+# Checkpoint policies
+
+Set max_bytes (64 MiB default) to bound individual states and disk_bytes for a publication quota. Temporary writes can briefly exceed the quota. usage() includes orphaned staging files. No automatic deletion. Protect with protect(id), clear with protect(id,False). delete(id) refuses protected or referenced data. retain(count) repeatedly prunes eligible leaves while keeping the newest count, protected checkpoints and their ancestors. It can keep more than count and requires repeated catalog scans. Use only in explicit maintenance on a local filesystem. A process lock serializes cooperating SDK clients. State loading requires additional memory for verified output. No remote locks, continuous quota daemon or incremental compactor.

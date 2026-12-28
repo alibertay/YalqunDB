@@ -16,7 +16,7 @@ mod flights;
 #[path = "format.rs"]
 mod format;
 #[path = "stream.rs"]
-mod stream;
+pub(crate) mod stream;
 fn persist_frame(wal: &mut File, frame: &[u8], durable: bool) -> std::io::Result<()> {
     #[cfg(test)]
     let wal = &mut faults::FaultWriter(wal, false);

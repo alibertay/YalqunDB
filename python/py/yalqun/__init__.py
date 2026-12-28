@@ -73,6 +73,14 @@ class Database:
                 self._active = False
                 self._scope = ""
 
+    def rank_query(self, name, field, k, *, params=None, **filters):
+        """Rank a state selected by a registered global single-RID query."""
+        with self._lock:
+            rows = self.execute_in("global", name, **(params or {}))
+            if not isinstance(rows, list) or len(rows) != 1 or "@rid" not in rows[0]:
+                raise ValueError("Select a unique record with @rid")
+            return self.top_k(rows[0]["@rid"], field, k, **filters)
+
     def execute(self, name: str, /, **kwargs):
         """Execute a registered YQL query in the current transaction scope."""
         with self._lock:
@@ -185,3 +193,5 @@ class Database:
                                 allocations=after["last_allocations"],
                                 allocated_bytes=after["last_allocated_bytes"],
                                 device_io=traffic, plan=self._engine.explain(name))
+
+from .checkpoints import CheckpointStore as CheckpointStore

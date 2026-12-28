@@ -568,11 +568,78 @@ impl Database {
     fn retain(&mut self, id: u64, n: usize) -> PyResult<()> {
         self.db()?.retain(id, n).map_err(err)
     }
+    #[pyo3(signature=(id,field,after=None,limit=64))]
+    fn history_page(
+        &mut self,
+        id: u64,
+        field: &str,
+        after: Option<u64>,
+        limit: usize,
+    ) -> PyResult<Vec<(u64, Option<u64>)>> {
+        self.db()?
+            .history_page(id, field, after, limit)
+            .map_err(err)
+    }
     fn history(&mut self, id: u64, field: &str) -> PyResult<Vec<(u64, Option<u64>)>> {
         self.db()?.history(id, field).map_err(err)
     }
     fn branch(&mut self, id: u64, field: &str, v: u64) -> PyResult<u64> {
         self.db()?.branch(id, field, v).map_err(err)
+    }
+    #[pyo3(signature=(id,field,k,*,lowest=false,min_probability=0.0,mask=0,pattern=0))]
+    #[allow(clippy::too_many_arguments)]
+    fn top_k(
+        &mut self,
+        py: Python<'_>,
+        id: u64,
+        field: &str,
+        k: usize,
+        lowest: bool,
+        min_probability: f64,
+        mask: u64,
+        pattern: u64,
+    ) -> PyResult<PyObject> {
+        let result = self
+            .db()?
+            .top_k(
+                id,
+                field,
+                coredb::Ranking {
+                    k,
+                    lowest,
+                    min_probability,
+                    mask,
+                    pattern,
+                },
+            )
+            .map_err(err)?;
+        let d = PyDict::new(py);
+        d.set_item("returned", result.entries.len())?;
+        d.set_item("entries", result.entries)?;
+        d.set_item("scanned", result.scanned)?;
+        d.set_item("represented", result.represented)?;
+        d.set_item("omitted", result.omitted)?;
+        d.set_item("block_reads", result.reads)?;
+        d.set_item("duration_ns", result.duration_ns)?;
+        d.set_item("cache_hits", 0)?;
+        d.set_item("cache_policy", "bypass")?;
+        Ok(d.into())
+    }
+    #[pyo3(signature=(after=None,limit=64))]
+    fn records_page(&mut self, after: Option<u64>, limit: usize) -> PyResult<Vec<u64>> {
+        self.db()?.records_page(after, limit).map_err(err)
+    }
+    #[pyo3(signature=(kind,version,after="",limit=64))]
+    fn catalog_page(
+        &mut self,
+        kind: &str,
+        version: usize,
+        after: &str,
+        limit: usize,
+    ) -> PyResult<Vec<(String, String)>> {
+        self.db()?
+            .catalog_page(kind, version, after, limit)
+            .map_err(err)
     }
     fn amplitude(&mut self, id: u64, field: &str, i: u64) -> PyResult<(f64, f64)> {
         let z = self.db()?.amplitude(id, field, i).map_err(err)?;

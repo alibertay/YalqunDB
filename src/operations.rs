@@ -40,6 +40,48 @@ impl Database {
             _ => Err(Error::Type),
         }
     }
+    /// Seek in a single field's ordered version keys, then merge the active version.
+    pub fn history_page(
+        &self,
+        id: Rid,
+        field: &str,
+        after: Option<u64>,
+        limit: usize,
+    ) -> Result<Vec<(u64, Option<u64>)>> {
+        if !(1..=1024).contains(&limit) {
+            return Err(Error::Budget);
+        }
+        let Value::Block { offset: active, .. } = self.handle(id, field)? else {
+            return Err(Error::Unsupported);
+        };
+        let row = &self.rows[&id];
+        let prefix = format!("#v:{field}:");
+        let mut keys: Vec<u64> = row
+            .range(format!("{prefix}{:020}", after.unwrap_or_default())..)
+            .take_while(|(k, _)| k.starts_with(&prefix))
+            .filter_map(|(_, v)| match *v {
+                Value::Block { offset, .. } if after.is_none_or(|a| offset > a) => Some(offset),
+                _ => None,
+            })
+            .take(limit)
+            .collect();
+        if after.is_none_or(|a| active > a) {
+            keys.push(active)
+        }
+        keys.sort_unstable();
+        keys.dedup();
+        Ok(keys
+            .into_iter()
+            .take(limit)
+            .map(|offset| {
+                let parent = match row.get(&format!("#p:{field}:{offset}")) {
+                    Some(Value::Rid(p)) => Some(*p),
+                    _ => None,
+                };
+                (offset, parent)
+            })
+            .collect())
+    }
     pub fn history(&self, id: Rid, field: &str) -> Result<Vec<(u64, Option<u64>)>> {
         if !matches!(self.handle(id, field)?, Value::Block { .. }) {
             return Err(Error::Unsupported);
@@ -376,6 +418,54 @@ impl Database {
         self.store.commit(&Delta::Layout(n))?;
         self.store.size = n;
         Ok(())
+    }
+    pub fn top_k(&mut self, id: Rid, field: &str, request: Ranking) -> Result<Ranked> {
+        let Value::Block { offset, bits } = self.handle(id, field)? else {
+            return Err(Error::Unsupported);
+        };
+        self.store.rank(offset, bits, request)
+    }
+    pub fn records_page(&self, after: Option<Rid>, limit: usize) -> Result<Vec<Rid>> {
+        use std::ops::Bound::{Excluded, Unbounded};
+        if !(1..=1024).contains(&limit) {
+            return Err(Error::Budget);
+        }
+        Ok(self
+            .rows
+            .range((after.map_or(Unbounded, Excluded), Unbounded))
+            .filter(|(_, row)| !row.contains_key("#deleted"))
+            .take(limit)
+            .map(|(rid, _)| *rid)
+            .collect())
+    }
+    pub fn catalog_page(
+        &self,
+        kind: &str,
+        v: usize,
+        after: &str,
+        limit: usize,
+    ) -> Result<Vec<(String, String)>> {
+        if !(1..=1024).contains(&limit) {
+            return Err(Error::Budget);
+        }
+        let schema = &self.get(v)?.schema;
+        match kind {
+            "queries" => Ok(schema
+                .queries
+                .keys()
+                .filter(|s| s.as_str() > after)
+                .take(limit)
+                .map(|s| (s.clone(), schema.table.clone()))
+                .collect()),
+            "fields" => Ok(schema
+                .fields
+                .iter()
+                .filter(|(s, _)| s.as_str() > after)
+                .take(limit)
+                .map(|(s, f)| (s.clone(), format!("{:?}", f.ty)))
+                .collect()),
+            _ => Err(Error::Unsupported),
+        }
     }
     pub fn amplitude(&mut self, id: Rid, field: &str, index: u64) -> Result<Complex128> {
         let h = self.handle(id, field)?;

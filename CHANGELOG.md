@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 local candidate
+
+- Add streaming exact ranking, cursor pages and atomic SDK checkpoint directories. Existing YDB format unchanged.
+
 ## 0.1.1 · Unreleased
 
 - Expose the extension version and support deterministic closure through the Database context manager.

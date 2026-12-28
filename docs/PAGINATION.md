@@ -1,0 +1,3 @@
+# Cursor pages
+
+records_page(after=None,limit=64) scans live logical IDs. history_page(rid, field, after=None, limit=64) uses version offsets. catalog_page("queries" or "fields", schema_version, after="", limit=64) pins the schema version. Version numbers are contiguous from 1 through db.version(). Use the last key as exclusive cursor. Limit 1 through 1024. These are local administrative methods, not a substitute for scoped YQL. Hold the same read-only database snapshot for consistent paging. Live views can change between calls. Restart after compaction or writes. CheckpointStore.page uses (created_ns,id) and locks each page independently. No global MVCC token or separate observation metadata cursor yet.

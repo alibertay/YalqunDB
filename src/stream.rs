@@ -2,6 +2,9 @@ use super::*;
 use quantum::{Basis, Pauli};
 #[path = "block_math.rs"]
 mod block_math;
+#[path = "ranking.rs"]
+mod ranking;
+pub use ranking::{Ranked, Ranking};
 
 #[derive(Default)]
 struct Sum(f64, f64);

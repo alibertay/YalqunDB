@@ -102,6 +102,7 @@ pub mod dense;
 pub mod ir;
 pub mod parser;
 mod storage;
+pub use storage::stream::{Ranked, Ranking};
 pub mod vm;
 pub use db::*;
 

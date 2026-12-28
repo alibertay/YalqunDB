@@ -1,0 +1,5 @@
+# CheckpointStore v1
+
+Use a dedicated trusted local directory. CheckpointStore(path).save(metadata, state, parent=None, protected=False) accepts an opaque UTF-8 string (4096 bytes) and little-endian complex128 bytes. A generated ID addresses a typed statevector record, inserted using registered YQL through the normal WAL. A SHA-256 protected envelope records version, parent, time, byte count, protection and payload digest. A sibling temporary directory is renamed only after DB closure and header sync. Incomplete staging directories are invisible. POSIX directory entries are synced. Windows rename visibility does not imply power-loss guarantees.
+
+load(id) verifies header, record identity, dimension and digest. Runtime compatibility is the caller's responsibility. Hashes detect damage, not hostile replacement. No simulator dependency, migration or existing database format change. Copy an entire closed store for backup. Each checkpoint owns a new YDB directory. Cross-directory transactions are not supported.
